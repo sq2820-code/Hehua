@@ -24,7 +24,9 @@
 - **画画工具**：10 种颜色、3 种粗细、画笔、填充、橡皮、撤销、清空（桌面端支持快捷键：`B` 画笔、`F` 填充、`E` 橡皮、`1-3` 粗细、`Ctrl/⌘+Z` 撤销）
 - **揭晓之后**：发表情、保存图片（带题目的 PNG）、系统分享、再来一局（双方交换左右）
 - **断线重连**：手机切出去发微信再回来，会自动回到原来的房间和进度
-- **120 个中英双语题目**，界面中英文切换
+- **6 个主题包，共 314 个中英双语题目**：萌宠动物、美食、日常生活、脑洞大开、打工人、节日，也可以选“全部混合”
+- **自己出题**：房主建房时每行写一个题目，每局随机抽一个，好友在开局前看不到题目列表
+- 界面中英文切换
 - **微信内置浏览器适配**：无法直接下载时，弹出图片供长按保存
 - **零依赖**：服务端只用 Node.js 内置模块（自带一个精简的 WebSocket 实现），前端是原生 JS，不依赖任何外部 CDN，国内服务器部署也能正常加载
 - **基础防护**：验证码错误次数限制（防爆破）、每连接消息限流、每局笔画数上限、严格的 CSP
@@ -113,7 +115,7 @@ server {
 
 | `t` | 字段 | 说明 |
 | --- | --- | --- |
-| `create` | `duration`, `mode` | 创建房间（`25/45/60`，`blind/live`） |
+| `create` | `duration`, `mode`, `pack`, `custom` | 创建房间（`25/45/60`，`blind/live`，主题包 id / `mix` / `custom`，`custom` 为房主写的题目数组） |
 | `join` | `code` | 用验证码加入 |
 | `resume` | `code`, `token` | 断线后恢复 |
 | `op` | `op` | 一个绘画操作：`s` 开始笔画、`m` 追加点、`f` 填充、`u` 撤销、`x` 清空 |
@@ -138,7 +140,7 @@ public/
   js/canvas.js  绘画引擎（笔画、填充、合成图片）
   js/net.js     自动重连的 WebSocket 客户端
   js/i18n.js    中英文文案
-  js/prompts.js 题库（前后端共用）
+  js/prompts.js 主题包题库（前后端共用）
   js/config.js  前后端共用的常量
 test/           协议测试（node --test）
 ```
@@ -152,7 +154,7 @@ npm test       # 跑协议测试：配对、盲画、同画、揭晓、再来一
 
 ## 参与贡献
 
-欢迎提 Issue 和 PR。最简单的贡献方式是往 `public/js/prompts.js` 里加题目：每行一个 `['中文', 'English']`，题目越简单具体越好玩。
+欢迎提 Issue 和 PR。最简单的贡献方式是往 `public/js/prompts.js` 里加题目：每行一个 `['中文', 'English']`，题目越简单具体越好玩。想加一个新主题包，就在 `PACKS` 里追加一个对象（`id`、`zh`、`en`、`prompts`），建房界面会自动出现。
 
 一些可以做的方向：随机匹配陌生人、二维码邀请、更多语言、观战、房间内的历史画廊、多实例部署（把房间状态放进 Redis）。
 
@@ -174,7 +176,9 @@ Create a room to get a 6-digit code and an invite link. Your friend enters the c
 - Brush, fill, eraser, undo, clear, 10 colours, 3 sizes; keyboard shortcuts on desktop
 - Emoji reactions, save or share the finished card as a PNG, rematch with sides swapped
 - Reconnects automatically when a phone suspends the tab (e.g. while sharing the invite)
-- 120 bilingual prompts; Chinese and English UI
+- 6 theme packs with 314 bilingual prompts (animals, food, everyday life, wild ideas, office life, holidays), or a mix of all
+- Write your own prompts: the host enters one per line; the guest never sees the list ahead of time
+- Chinese and English UI
 - **Zero dependencies**: Node.js built-ins only (includes a small RFC 6455 WebSocket server); vanilla JS front end with no external CDNs
 
 ```bash

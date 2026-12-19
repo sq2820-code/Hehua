@@ -88,6 +88,15 @@
     <form method="dialog" id="createForm">
       <h2 id="createTitle" data-i18n="createTitle">开一个房间</h2>
 
+      <fieldset class="packs">
+        <legend data-i18n="packLabel">题库</legend>
+        <div class="chips" id="packChips"></div>
+        <div class="custom-box" id="customBox" hidden>
+          <textarea id="customInput" rows="4" maxlength="2500" data-i18n-ph="customPlaceholder" data-i18n-aria="packCustom"></textarea>
+          <p class="field-hint" data-i18n="customHint">每行一个，最多 50 个，每个不超过 40 字。好友在开局前看不到。</p>
+        </div>
+      </fieldset>
+
       <fieldset class="seg">
         <legend data-i18n="durationLabel">每局时长</legend>
         <div class="seg-row">

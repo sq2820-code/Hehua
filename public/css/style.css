@@ -404,6 +404,65 @@ html[lang="en"] .hero h1 {
   color: var(--muted);
 }
 
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  position: relative;
+}
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sheet);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+.chip-custom span {
+  border-style: dashed;
+}
+.chip input:checked + span {
+  background: var(--ink);
+  color: var(--sheet);
+  border-style: solid;
+}
+.chip input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.custom-box textarea {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-s);
+  background: var(--sheet);
+  font-size: 16px; /* prevents iOS zoom */
+  line-height: 1.5;
+  resize: vertical;
+}
+.custom-box textarea.shake {
+  animation: shake 0.35s;
+}
+.field-hint {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .sheet-actions {
   display: grid;
   gap: 4px;
@@ -499,6 +558,10 @@ html[lang="en"] .hero h1 {
 .screen-game {
   max-width: 640px;
   --card: min(100%, calc(100vh - 330px), 620px);
+  /* long-presses while drawing must not select text or open the iOS callout */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 @supports (height: 100svh) {
   .screen-game {

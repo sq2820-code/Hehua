@@ -35,7 +35,14 @@ const DICT = {
     waitingFriend: '等好友加入…',
     waitingHostBack: '等房主回来，回来就开始…',
     waitingFriendBack: '好友已加入，等他回来就开始…',
-    roomOpts: '每局 {d} 秒，{m}模式',
+    roomOpts: '每局 {d} 秒，{m}模式，题库：{p}',
+    packLabel: '题库',
+    packMix: '全部混合',
+    packCustom: '自己出题',
+    packCustomN: '自己出的 {n} 个题目',
+    customPlaceholder: '每行写一个题目，比如：\n我们班主任\n周末的我\n会说话的奶茶',
+    customHint: '每行一个，最多 50 个，每个不超过 40 字。好友在开局前看不到。',
+    errCustomEmpty: '至少写一个题目',
     drawVerb: '画：',
     youDraw: '你画<b class="ink-{s}">{half}</b>',
     halfL: '左半边',
@@ -110,7 +117,14 @@ const DICT = {
     waitingFriend: 'Waiting for your friend…',
     waitingHostBack: 'Waiting for the host to come back…',
     waitingFriendBack: 'Your friend joined. Starting when they come back…',
-    roomOpts: '{d}-second rounds, {m} mode',
+    roomOpts: '{d}-second rounds, {m} mode, {p}',
+    packLabel: 'Prompts',
+    packMix: 'Mix of all',
+    packCustom: 'Write your own',
+    packCustomN: '{n} custom prompts',
+    customPlaceholder: 'One prompt per line, e.g.\nOur teacher\nMe on the weekend\nA talking bubble tea',
+    customHint: "One per line, up to 50, 40 characters each. Your friend won't see them before each round.",
+    errCustomEmpty: 'Write at least one prompt',
     drawVerb: 'Draw: ',
     youDraw: 'You draw the <b class="ink-{s}">{half}</b>',
     halfL: 'left half',
@@ -185,6 +199,7 @@ export function t(key, vars = {}) {
 export function applyAll(root = document) {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of root.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
   for (const el of root.querySelectorAll('[data-i18n-aria]')) {
     el.setAttribute('aria-label', t(el.dataset.i18nAria));
     el.title = t(el.dataset.i18nAria);

@@ -1,7 +1,7 @@
 // Room, pairing and round logic. One Hub per server process; all state is in memory.
 
 import crypto from 'node:crypto';
-import { PROMPTS } from '../public/js/prompts.js';
+import { PACKS, PACK_IDS } from '../public/js/prompts.js';
 import {
   CODE_LENGTH, HALF_W, HALF_H, DURATIONS, MODES, COUNTDOWN_MS, REACTIONS,
 } from '../public/js/config.js';
@@ -24,6 +24,8 @@ export const DEFAULTS = {
   maxOps: 1500, // per player per round
   maxPoints: 40_000, // per player per round
   maxPointsPerMsg: 400,
+  maxCustomPrompts: 50,
+  maxCustomLength: 40,
   sweepMs: 15_000,
   heartbeatMs: 30_000,
 };
@@ -113,9 +115,15 @@ export class Hub {
 
     const duration = this.cfg.durations.includes(msg.duration) ? msg.duration : this.cfg.durations[0];
     const mode = MODES.includes(msg.mode) ? msg.mode : MODES[0];
+    const custom = msg.pack === 'custom' ? cleanCustom(msg.custom, this.cfg) : [];
+    let pack = msg.pack === 'custom' || PACK_IDS.includes(msg.pack) ? msg.pack : 'mix';
+    if (pack === 'custom' && !custom.length) pack = 'mix';
     const room = {
       code: this.newCode(),
-      opts: { duration, mode },
+      // the custom list stays on the server so the guest can't read the prompts ahead of time
+      opts: { duration, mode, pack, count: custom.length || undefined },
+      custom,
+      queue: [],
       state: 'waiting', // waiting | playing | reveal
       players: [],
       round: null,
@@ -268,15 +276,32 @@ export class Hub {
     this.syncAll(room);
   }
 
+  /** Returns { p: packId, i } for a theme pack, or { t: text } for the host's own prompts. */
   pickPrompt(room) {
-    let i;
-    for (let tries = 0; tries < 20; tries++) {
-      i = crypto.randomInt(PROMPTS.length);
-      if (!room.recent.includes(i)) break;
+    if (room.opts.pack === 'custom') {
+      // go through the host's list in a shuffled order before repeating
+      if (!room.queue.length) room.queue = shuffle(room.custom.slice());
+      return { t: room.queue.pop() };
     }
-    room.recent.push(i);
+    const packs = room.opts.pack === 'mix' ? PACKS : PACKS.filter((p) => p.id === room.opts.pack);
+    const pool = packs.reduce((n, p) => n + p.prompts.length, 0);
+    let pick;
+    for (let tries = 0; tries < 30; tries++) {
+      let k = crypto.randomInt(pool); // uniform over all prompts in the chosen packs
+      let pack = packs[0];
+      for (const p of packs) {
+        if (k < p.prompts.length) {
+          pack = p;
+          break;
+        }
+        k -= p.prompts.length;
+      }
+      pick = { p: pack.id, i: k };
+      if (!room.recent.includes(`${pick.p}:${pick.i}`)) break;
+    }
+    room.recent.push(`${pick.p}:${pick.i}`);
     if (room.recent.length > 40) room.recent.shift();
-    return i;
+    return pick;
   }
 
   op(client, raw) {
@@ -506,6 +531,29 @@ export class Hub {
 }
 
 // ------------------------------------------------------------------ validation
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Host-written prompts: trimmed, no control characters, de-duplicated, length-capped. */
+export function cleanCustom(list, cfg = DEFAULTS) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const item of list.slice(0, cfg.maxCustomPrompts * 2)) {
+    if (typeof item !== 'string') continue;
+    const text = [...item.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, '').trim()]
+      .slice(0, cfg.maxCustomLength)
+      .join('');
+    if (text && !out.includes(text)) out.push(text);
+    if (out.length >= cfg.maxCustomPrompts) break;
+  }
+  return out;
+}
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 

@@ -3,7 +3,7 @@
 import { Net } from './net.js';
 import { Half, compose } from './canvas.js';
 import { t, lang, setLang, applyAll } from './i18n.js';
-import { PROMPTS } from './prompts.js';
+import { PACKS, promptText as textOf } from './prompts.js';
 import { HALF_W, HALF_H, PALETTE, BRUSH_SIZES, ERASER, REACTIONS, CODE_LENGTH } from './config.js';
 
 // Change this after forking so the footer links to your repository.
@@ -202,7 +202,14 @@ function renderWait() {
   $('waitOpts').textContent = t('roomOpts', {
     d: m.opts.duration,
     m: t(m.opts.mode === 'live' ? 'modeLive' : 'modeBlind'),
+    p: packName(m.opts),
   });
+}
+
+function packName(opts) {
+  if (opts.pack === 'custom') return t('packCustomN', { n: opts.count || 0 });
+  const pack = PACKS.find((p) => p.id === opts.pack);
+  return pack ? pack[lang === 'zh' ? 'zh' : 'en'] : t('packMix');
 }
 
 function cell(ch) {
@@ -211,9 +218,8 @@ function cell(ch) {
   return i;
 }
 
-function promptText(i) {
-  const p = PROMPTS[i];
-  return p ? p[lang === 'zh' ? 0 : 1] : '';
+function promptText(prompt) {
+  return textOf(prompt, lang);
 }
 
 function setSlots() {
@@ -461,6 +467,20 @@ for (const c of [halves.L.canvas, halves.R.canvas]) {
   c.addEventListener('lostpointercapture', onPointerUp);
   c.addEventListener('contextmenu', (e) => e.preventDefault());
 }
+
+// Mobile browsers start text selection, the magnifier or a callout on long-press.
+// Cancelling the touch's default action keeps drawing working (pointer events still fire).
+$('card').addEventListener(
+  'touchstart',
+  (e) => {
+    if (e.target instanceof HTMLCanvasElement) e.preventDefault();
+  },
+  { passive: false },
+);
+$('card').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('selectstart', (e) => {
+  if (S.screen === 'game') e.preventDefault();
+});
 
 function undo() {
   const half = mine();
@@ -741,13 +761,83 @@ for (const input of $('createForm').querySelectorAll('.mode input')) {
   input.addEventListener('blur', () => input.closest('.mode').classList.remove('focus'));
 }
 syncModeLabels();
+
+// theme packs: chips built from PACKS, plus "mix" and "write your own"
+const PREFS_KEY = 'hehua.createPrefs';
+
+function loadPrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function buildPackChips(selected) {
+  const options = [
+    { id: 'mix', label: t('packMix') },
+    ...PACKS.map((p) => ({ id: p.id, label: lang === 'zh' ? p.zh : p.en })),
+    { id: 'custom', label: t('packCustom') },
+  ];
+  const current = selected || $('createForm').elements.pack?.value || 'mix';
+  $('packChips').replaceChildren(
+    ...options.map((o) => {
+      const label = document.createElement('label');
+      label.className = o.id === 'custom' ? 'chip chip-custom' : 'chip';
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'pack';
+      input.value = o.id;
+      input.checked = o.id === current;
+      input.addEventListener('change', syncCustomBox);
+      const span = document.createElement('span');
+      span.textContent = o.label;
+      label.append(input, span);
+      return label;
+    }),
+  );
+  if (!$('createForm').elements.pack.value) $('createForm').elements.pack[0].checked = true;
+  syncCustomBox();
+}
+
+function syncCustomBox() {
+  const custom = $('createForm').elements.pack.value === 'custom';
+  $('customBox').hidden = !custom;
+  if (custom && document.activeElement?.name === 'pack') $('customInput').focus();
+}
+
+function customLines() {
+  return $('customInput')
+    .value.split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+}
+
+$('createForm').addEventListener('submit', (e) => {
+  if (e.submitter?.value !== 'create') return;
+  if ($('createForm').elements.pack.value === 'custom' && !customLines().length) {
+    e.preventDefault(); // keep the dialog open
+    shake($('customInput'));
+    $('customInput').focus();
+    toast(t('errCustomEmpty'));
+  }
+});
+
 $('createSheet').addEventListener('close', () => {
   const dlg = $('createSheet');
   if (dlg.returnValue !== 'create') return;
+  dlg.returnValue = '';
   const form = $('createForm');
   const duration = Number(form.elements.duration.value);
   const mode = form.elements.mode.value;
-  net.send({ t: 'create', duration, mode });
+  const pack = form.elements.pack.value;
+  const custom = pack === 'custom' ? customLines() : undefined;
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ pack, custom: $('customInput').value }));
+  } catch {
+    /* ignore */
+  }
+  net.send({ t: 'create', duration, mode, pack, custom });
 });
 
 // ------------------------------------------------------------------ room actions
@@ -811,6 +901,7 @@ $('langBtn').addEventListener('click', () => {
   setLang(lang === 'zh' ? 'en' : 'zh');
   renderLangButton();
   buildTools();
+  buildPackChips();
   if (S.screen === 'wait') renderWait();
   if (S.screen === 'game') {
     renderRound();
@@ -821,6 +912,11 @@ $('langBtn').addEventListener('click', () => {
 // ------------------------------------------------------------------ boot
 
 $('repoLink').href = REPO_URL;
+{
+  const prefs = loadPrefs();
+  if (typeof prefs.custom === 'string') $('customInput').value = prefs.custom;
+  buildPackChips(prefs.pack);
+}
 applyAll();
 renderLangButton();
 buildTools();

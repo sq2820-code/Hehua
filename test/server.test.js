@@ -83,8 +83,41 @@ test('create returns a 6-digit code and waiting state', async () => {
   assert.equal(m.state, 'waiting');
   assert.equal(m.side, 'L');
   assert.equal(m.host, true);
-  assert.deepEqual(m.opts, { duration: 25, mode: 'live' });
+  assert.deepEqual(m.opts, { duration: 25, mode: 'live', pack: 'mix' });
   assert.equal(m.peer, null);
+  a.close();
+});
+
+test('theme pack: prompts come from the chosen pack', async () => {
+  const { a, b, sa } = await pair({ duration: 25, mode: 'blind', pack: 'food' });
+  assert.equal(sa.opts.pack, 'food');
+  assert.equal(sa.round.prompt.p, 'food');
+  assert.ok(Number.isInteger(sa.round.prompt.i));
+  a.close();
+  b.close();
+});
+
+test('custom prompts: guest never receives the list, rounds use host prompts', async () => {
+  const list = ['  我们班主任 ', '周末的我', '周末的我', '', 'x'.repeat(80), 42];
+  const { a, b, sa, sb } = await pair({ duration: 1, mode: 'blind', pack: 'custom', custom: list });
+  assert.equal(sa.opts.pack, 'custom');
+  assert.equal(sa.opts.count, 3); // trimmed, de-duplicated, empties and non-strings dropped
+  const allowed = ['我们班主任', '周末的我', 'x'.repeat(40)];
+  assert.ok(allowed.includes(sa.round.prompt.t));
+  // the guest only ever sees the current round's prompt, never the host's list
+  const unseen = allowed.filter((x) => x !== sb.round.prompt.t);
+  assert.ok(unseen.every((x) => !JSON.stringify(sb).includes(x)));
+  assert.deepEqual(sa.round.prompt, sb.round.prompt);
+  a.close();
+  b.close();
+});
+
+test('custom pack with no usable prompts falls back to the mix', async () => {
+  const a = new Client();
+  await a.opened;
+  a.send({ t: 'create', duration: 25, mode: 'blind', pack: 'custom', custom: ['   ', ''] });
+  const m = await a.next('sync');
+  assert.equal(m.opts.pack, 'mix');
   a.close();
 });
 
@@ -101,7 +134,7 @@ test('blind round: pairing, hidden strokes, done → reveal with both halves', a
   const { a, b, sa, sb } = await pair();
   assert.equal(sa.side, 'L');
   assert.equal(sb.side, 'R');
-  assert.equal(sa.round.prompt, sb.round.prompt);
+  assert.deepEqual(sa.round.prompt, sb.round.prompt);
   assert.ok(sa.round.startIn > 0);
 
   await sleep(200); // countdown
