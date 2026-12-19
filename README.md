@@ -25,6 +25,7 @@
 - **揭晓之后**：发表情、保存图片（带题目的 PNG）、系统分享、再来一局（双方交换左右）
 - **断线重连**：手机切出去发微信再回来，会自动回到原来的房间和进度
 - **6 个主题包，共 314 个中英双语题目**：萌宠动物、美食、日常生活、脑洞大开、打工人、节日，也可以选“全部混合”
+- **组合题目**：修饰词分成形容词、状词（身份与状态）、动词三个包，再配上一个角色包随机拼成题目，比如“喷火的刘邦”“画家皮卡丘”。目前有“宝可梦”和“楚汉人物”两个角色包，建房时可以勾选用哪几类修饰词
 - **自己出题**：房主建房时每行写一个题目，每局随机抽一个，好友在开局前看不到题目列表
 - 界面中英文切换
 - **微信内置浏览器适配**：无法直接下载时，弹出图片供长按保存
@@ -115,7 +116,7 @@ server {
 
 | `t` | 字段 | 说明 |
 | --- | --- | --- |
-| `create` | `duration`, `mode`, `pack`, `custom` | 创建房间（`25/45/60`，`blind/live`，主题包 id / `mix` / `custom`，`custom` 为房主写的题目数组） |
+| `create` | `duration`, `mode`, `pack`, `custom`, `mods` | 创建房间（`25/45/60`，`blind/live`，主题包或角色包 id / `mix` / `custom`；`custom` 为房主写的题目数组；`mods` 为角色包使用的修饰词类型 `adj/state/verb`） |
 | `join` | `code` | 用验证码加入 |
 | `resume` | `code`, `token` | 断线后恢复 |
 | `op` | `op` | 一个绘画操作：`s` 开始笔画、`m` 追加点、`f` 填充、`u` 撤销、`x` 清空 |
@@ -140,7 +141,8 @@ public/
   js/canvas.js  绘画引擎（笔画、填充、合成图片）
   js/net.js     自动重连的 WebSocket 客户端
   js/i18n.js    中英文文案
-  js/prompts.js 主题包题库（前后端共用）
+  js/prompts.js 整句主题包（前后端共用）
+  js/combos.js  修饰词包和角色包（组合题目）
   js/config.js  前后端共用的常量
 test/           协议测试（node --test）
 ```
@@ -155,6 +157,10 @@ npm test       # 跑协议测试：配对、盲画、同画、揭晓、再来一
 ## 参与贡献
 
 欢迎提 Issue 和 PR。最简单的贡献方式是往 `public/js/prompts.js` 里加题目：每行一个 `['中文', 'English']`，题目越简单具体越好玩。想加一个新主题包，就在 `PACKS` 里追加一个对象（`id`、`zh`、`en`、`prompts`），建房界面会自动出现。
+
+想加一个新的角色包（比如三国人物、西游记、你们班同学），在 `public/js/combos.js` 的 `NOUN_PACKS` 里追加一个对象，`nouns` 每行一个 `['中文名', 'English name']`。修饰词在同一个文件的 `MODIFIERS` 里：中文是直接接在名字前面的前缀（`'喷火的'`、`'画家'`），英文用 `{n}` 表示名字的位置（`'{n} breathing fire'`）。
+
+> 宝可梦相关名称是任天堂 / The Pokémon Company 的商标，本项目仅把名字用作画画题目，与其没有关联。
 
 一些可以做的方向：随机匹配陌生人、二维码邀请、更多语言、观战、房间内的历史画廊、多实例部署（把房间状态放进 Redis）。
 
@@ -177,6 +183,7 @@ Create a room to get a 6-digit code and an invite link. Your friend enters the c
 - Emoji reactions, save or share the finished card as a PNG, rematch with sides swapped
 - Reconnects automatically when a phone suspends the tab (e.g. while sharing the invite)
 - 6 theme packs with 314 bilingual prompts (animals, food, everyday life, wild ideas, office life, holidays), or a mix of all
+- Mix-and-match prompts: a random word (adjective, role/state or action) plus a character from a character pack, e.g. “Liu Bang breathing fire” or “Pikachu the painter”. Packs so far: Pokémon and Chu–Han figures
 - Write your own prompts: the host enters one per line; the guest never sees the list ahead of time
 - Chinese and English UI
 - **Zero dependencies**: Node.js built-ins only (includes a small RFC 6455 WebSocket server); vanilla JS front end with no external CDNs

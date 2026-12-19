@@ -97,6 +97,30 @@ test('theme pack: prompts come from the chosen pack', async () => {
   b.close();
 });
 
+test('character pack: modifier + character, only from the ticked word types', async () => {
+  const { a, b, sa, sb } = await pair({ duration: 25, mode: 'blind', pack: 'chuhan', mods: ['verb', 'bogus'] });
+  assert.equal(sa.opts.pack, 'chuhan');
+  assert.deepEqual(sa.opts.mods, ['verb']);
+  assert.equal(sa.round.prompt.m, 'verb');
+  assert.equal(sa.round.prompt.n, 'chuhan');
+  assert.deepEqual(sa.round.prompt, sb.round.prompt);
+  const { promptText } = await import('../public/js/prompts.js');
+  assert.match(promptText(sa.round.prompt, 'zh'), /的/);
+  assert.ok(promptText({ m: 'verb', mi: 0, n: 'chuhan', ni: 0 }, 'zh') === '喷火的刘邦');
+  assert.ok(promptText({ m: 'state', mi: 0, n: 'pokemon', ni: 0 }, 'zh') === '画家皮卡丘');
+  a.close();
+  b.close();
+});
+
+test('character pack with no valid word types uses all three', async () => {
+  const a = new Client();
+  await a.opened;
+  a.send({ t: 'create', duration: 25, mode: 'blind', pack: 'pokemon', mods: [] });
+  const m = await a.next('sync');
+  assert.deepEqual(m.opts.mods, ['adj', 'state', 'verb']);
+  a.close();
+});
+
 test('custom prompts: guest never receives the list, rounds use host prompts', async () => {
   const list = ['  我们班主任 ', '周末的我', '周末的我', '', 'x'.repeat(80), 42];
   const { a, b, sa, sb } = await pair({ duration: 1, mode: 'blind', pack: 'custom', custom: list });

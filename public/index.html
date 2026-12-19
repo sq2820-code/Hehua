@@ -90,7 +90,15 @@
 
       <fieldset class="packs">
         <legend data-i18n="packLabel">题库</legend>
+        <p class="chip-group" data-i18n="packGroupWhole">整句题目</p>
         <div class="chips" id="packChips"></div>
+        <p class="chip-group" data-i18n="packGroupCombo">组合题目：修饰词 + 角色</p>
+        <div class="chips" id="comboChips"></div>
+        <div class="mod-box" id="modBox" hidden>
+          <p class="field-hint" data-i18n="modHint">每局从勾选的词里随机抽一个，配上一个角色。</p>
+          <div class="chips" id="modChips"></div>
+          <p class="combo-sample"><span id="comboSample"></span><button class="link-btn" id="comboReroll" type="button" data-i18n="reroll">换一个</button></p>
+        </div>
         <div class="custom-box" id="customBox" hidden>
           <textarea id="customInput" rows="4" maxlength="2500" data-i18n-ph="customPlaceholder" data-i18n-aria="packCustom"></textarea>
           <p class="field-hint" data-i18n="customHint">每行一个，最多 50 个，每个不超过 40 字。好友在开局前看不到。</p>

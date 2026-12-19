@@ -1,7 +1,7 @@
 // Room, pairing and round logic. One Hub per server process; all state is in memory.
 
 import crypto from 'node:crypto';
-import { PACKS, PACK_IDS } from '../public/js/prompts.js';
+import { PACKS, PACK_IDS, MODIFIERS, MOD_IDS, NOUN_PACKS, NOUN_IDS } from '../public/js/prompts.js';
 import {
   CODE_LENGTH, HALF_W, HALF_H, DURATIONS, MODES, COUNTDOWN_MS, REACTIONS,
 } from '../public/js/config.js';
@@ -116,12 +116,19 @@ export class Hub {
     const duration = this.cfg.durations.includes(msg.duration) ? msg.duration : this.cfg.durations[0];
     const mode = MODES.includes(msg.mode) ? msg.mode : MODES[0];
     const custom = msg.pack === 'custom' ? cleanCustom(msg.custom, this.cfg) : [];
-    let pack = msg.pack === 'custom' || PACK_IDS.includes(msg.pack) ? msg.pack : 'mix';
+    const known = msg.pack === 'custom' || PACK_IDS.includes(msg.pack) || NOUN_IDS.includes(msg.pack);
+    let pack = known ? msg.pack : 'mix';
     if (pack === 'custom' && !custom.length) pack = 'mix';
+    // character packs combine with modifiers: 形容词 / 状词 / 动词 (all by default)
+    let mods;
+    if (NOUN_IDS.includes(pack)) {
+      mods = Array.isArray(msg.mods) ? MOD_IDS.filter((id) => msg.mods.includes(id)) : [];
+      if (!mods.length) mods = MOD_IDS.slice();
+    }
     const room = {
       code: this.newCode(),
       // the custom list stays on the server so the guest can't read the prompts ahead of time
-      opts: { duration, mode, pack, count: custom.length || undefined },
+      opts: { duration, mode, pack, mods, count: custom.length || undefined },
       custom,
       queue: [],
       state: 'waiting', // waiting | playing | reveal
@@ -283,6 +290,7 @@ export class Hub {
       if (!room.queue.length) room.queue = shuffle(room.custom.slice());
       return { t: room.queue.pop() };
     }
+    if (room.opts.mods) return this.pickCombo(room);
     const packs = room.opts.pack === 'mix' ? PACKS : PACKS.filter((p) => p.id === room.opts.pack);
     const pool = packs.reduce((n, p) => n + p.prompts.length, 0);
     let pick;
@@ -301,6 +309,22 @@ export class Hub {
     }
     room.recent.push(`${pick.p}:${pick.i}`);
     if (room.recent.length > 40) room.recent.shift();
+    return pick;
+  }
+
+  /** Modifier + character: pick a modifier type evenly, then avoid recently used words. */
+  pickCombo(room) {
+    const nouns = NOUN_PACKS.find((p) => p.id === room.opts.pack).nouns;
+    let pick;
+    for (let tries = 0; tries < 30; tries++) {
+      const m = room.opts.mods[crypto.randomInt(room.opts.mods.length)];
+      const items = MODIFIERS.find((x) => x.id === m).items;
+      pick = { m, mi: crypto.randomInt(items.length), n: room.opts.pack, ni: crypto.randomInt(nouns.length) };
+      const fresh = !room.recent.includes(`m:${m}:${pick.mi}`) && !room.recent.includes(`n:${pick.ni}`);
+      if (fresh) break;
+    }
+    room.recent.push(`m:${pick.m}:${pick.mi}`, `n:${pick.ni}`);
+    if (room.recent.length > 24) room.recent.splice(0, room.recent.length - 24);
     return pick;
   }
 

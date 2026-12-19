@@ -1,6 +1,9 @@
 // Theme packs, shared by the server (picks a prompt) and the browser (shows the text).
 // Each prompt: [Chinese, English]. Simple, concrete subjects work best in a short round.
 // To add a pack, append an object with a unique id. Pull requests are welcome.
+// Modifier + character combinations (喷火的刘邦) live in combos.js.
+
+import { MODIFIERS, NOUN_PACKS, MOD_IDS, NOUN_IDS } from './combos.js';
 
 export const PACKS = [
   {
@@ -363,11 +366,25 @@ export const PACKS = [
 
 export const PACK_IDS = PACKS.map((p) => p.id);
 
-/** Text of a round's prompt: { p: packId, i: index } or { t: custom text }. */
+export { MODIFIERS, NOUN_PACKS, MOD_IDS, NOUN_IDS };
+
+/**
+ * Text of a round's prompt. Three shapes:
+ *   { p: packId, i }                      a whole prompt from a theme pack
+ *   { m: modifierId, mi, n: nounPackId, ni }  modifier + character, e.g. 喷火的刘邦
+ *   { t: text }                           written by the host
+ */
 export function promptText(prompt, lang = 'zh') {
   if (!prompt) return '';
+  const zh = lang === 'zh';
   if (typeof prompt.t === 'string') return prompt.t;
+  if (prompt.m) {
+    const mod = MODIFIERS.find((m) => m.id === prompt.m)?.items[prompt.mi];
+    const noun = NOUN_PACKS.find((p) => p.id === prompt.n)?.nouns[prompt.ni];
+    if (!mod || !noun) return '';
+    return zh ? mod[0] + noun[0] : mod[1].replace('{n}', noun[1]);
+  }
   const pack = PACKS.find((p) => p.id === prompt.p);
   const item = pack && pack.prompts[prompt.i];
-  return item ? item[lang === 'zh' ? 0 : 1] : '';
+  return item ? item[zh ? 0 : 1] : '';
 }

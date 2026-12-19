@@ -441,6 +441,42 @@ html[lang="en"] .hero h1 {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+.chip-group {
+  margin: 14px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.chip-group:first-of-type {
+  margin-top: 0;
+}
+.mod-box {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1.5px dashed var(--rule);
+  border-radius: var(--radius-s);
+}
+.mod-box .field-hint {
+  margin: 0 0 10px;
+}
+.combo-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 10px;
+  font-weight: 700;
+}
+.link-btn {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--indigo);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .custom-box textarea {
   display: block;
   width: 100%;

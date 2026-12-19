@@ -3,7 +3,7 @@
 import { Net } from './net.js';
 import { Half, compose } from './canvas.js';
 import { t, lang, setLang, applyAll } from './i18n.js';
-import { PACKS, promptText as textOf } from './prompts.js';
+import { PACKS, MODIFIERS, NOUN_PACKS, MOD_IDS, NOUN_IDS, promptText as textOf } from './prompts.js';
 import { HALF_W, HALF_H, PALETTE, BRUSH_SIZES, ERASER, REACTIONS, CODE_LENGTH } from './config.js';
 
 // Change this after forking so the footer links to your repository.
@@ -207,9 +207,15 @@ function renderWait() {
 }
 
 function packName(opts) {
+  const key = lang === 'zh' ? 'zh' : 'en';
   if (opts.pack === 'custom') return t('packCustomN', { n: opts.count || 0 });
+  const nouns = NOUN_PACKS.find((p) => p.id === opts.pack);
+  if (nouns) {
+    const mods = (opts.mods || MOD_IDS).map((id) => MODIFIERS.find((m) => m.id === id)?.[key]);
+    return t('comboName', { p: nouns[key], m: mods.filter(Boolean).join(lang === 'zh' ? '、' : ', ') });
+  }
   const pack = PACKS.find((p) => p.id === opts.pack);
-  return pack ? pack[lang === 'zh' ? 'zh' : 'en'] : t('packMix');
+  return pack ? pack[key] : t('packMix');
 }
 
 function cell(ch) {
@@ -773,38 +779,80 @@ function loadPrefs() {
   }
 }
 
-function buildPackChips(selected) {
-  const options = [
-    { id: 'mix', label: t('packMix') },
-    ...PACKS.map((p) => ({ id: p.id, label: lang === 'zh' ? p.zh : p.en })),
-    { id: 'custom', label: t('packCustom') },
-  ];
-  const current = selected || $('createForm').elements.pack?.value || 'mix';
-  $('packChips').replaceChildren(
-    ...options.map((o) => {
-      const label = document.createElement('label');
-      label.className = o.id === 'custom' ? 'chip chip-custom' : 'chip';
-      const input = document.createElement('input');
-      input.type = 'radio';
-      input.name = 'pack';
-      input.value = o.id;
-      input.checked = o.id === current;
-      input.addEventListener('change', syncCustomBox);
-      const span = document.createElement('span');
-      span.textContent = o.label;
-      label.append(input, span);
-      return label;
-    }),
-  );
-  if (!$('createForm').elements.pack.value) $('createForm').elements.pack[0].checked = true;
-  syncCustomBox();
+function makeChip({ id, label }, type, name, checked, extra = '') {
+  const el = document.createElement('label');
+  el.className = `chip ${extra}`.trim();
+  const input = document.createElement('input');
+  input.type = type;
+  input.name = name;
+  input.value = id;
+  input.checked = checked;
+  const span = document.createElement('span');
+  span.textContent = label;
+  el.append(input, span);
+  return el;
 }
 
-function syncCustomBox() {
-  const custom = $('createForm').elements.pack.value === 'custom';
-  $('customBox').hidden = !custom;
-  if (custom && document.activeElement?.name === 'pack') $('customInput').focus();
+function selectedMods() {
+  return [...$('createForm').querySelectorAll('input[name="mods"]:checked')].map((i) => i.value);
 }
+
+function buildPackChips(selected, mods) {
+  const form = $('createForm');
+  const key = lang === 'zh' ? 'zh' : 'en';
+  const current = selected || form.elements.pack?.value || 'mix';
+  const currentMods = mods || (form.querySelector('input[name="mods"]') ? selectedMods() : MOD_IDS);
+  const whole = [
+    { id: 'mix', label: t('packMix') },
+    ...PACKS.map((p) => ({ id: p.id, label: p[key] })),
+  ];
+  $('packChips').replaceChildren(
+    ...whole.map((o) => makeChip(o, 'radio', 'pack', o.id === current)),
+    makeChip({ id: 'custom', label: t('packCustom') }, 'radio', 'pack', current === 'custom', 'chip-custom'),
+  );
+  $('comboChips').replaceChildren(
+    ...NOUN_PACKS.map((p) => makeChip({ id: p.id, label: p[key] }, 'radio', 'pack', p.id === current)),
+  );
+  $('modChips').replaceChildren(
+    ...MODIFIERS.map((m) => makeChip({ id: m.id, label: m[key] }, 'checkbox', 'mods', currentMods.includes(m.id))),
+  );
+  for (const input of form.querySelectorAll('input[name="pack"]')) input.addEventListener('change', syncPackBoxes);
+  for (const input of form.querySelectorAll('input[name="mods"]')) {
+    input.addEventListener('change', () => {
+      if (!selectedMods().length) input.checked = true; // keep at least one word type
+      renderComboSample();
+    });
+  }
+  if (!selectedMods().length) form.querySelector('input[name="mods"]').checked = true;
+  if (!form.elements.pack.value) form.elements.pack[0].checked = true;
+  syncPackBoxes();
+}
+
+function syncPackBoxes() {
+  const pack = $('createForm').elements.pack.value;
+  const custom = pack === 'custom';
+  $('customBox').hidden = !custom;
+  $('modBox').hidden = !NOUN_IDS.includes(pack);
+  if (custom && document.activeElement?.name === 'pack') $('customInput').focus();
+  renderComboSample();
+}
+
+/** A live example such as 喷火的刘邦, so the host sees what the combination makes. */
+function renderComboSample() {
+  const pack = $('createForm').elements.pack.value;
+  const nouns = NOUN_PACKS.find((p) => p.id === pack)?.nouns;
+  const mods = selectedMods();
+  if (!nouns || !mods.length) return;
+  const m = mods[Math.floor(Math.random() * mods.length)];
+  const items = MODIFIERS.find((x) => x.id === m).items;
+  const sample = textOf(
+    { m, mi: Math.floor(Math.random() * items.length), n: pack, ni: Math.floor(Math.random() * nouns.length) },
+    lang,
+  );
+  $('comboSample').textContent = t('comboSample', { s: sample });
+}
+
+$('comboReroll').addEventListener('click', renderComboSample);
 
 function customLines() {
   return $('customInput')
@@ -832,12 +880,16 @@ $('createSheet').addEventListener('close', () => {
   const mode = form.elements.mode.value;
   const pack = form.elements.pack.value;
   const custom = pack === 'custom' ? customLines() : undefined;
+  const mods = NOUN_IDS.includes(pack) ? selectedMods() : undefined;
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ pack, custom: $('customInput').value }));
+    localStorage.setItem(
+      PREFS_KEY,
+      JSON.stringify({ pack, mods: selectedMods(), custom: $('customInput').value }),
+    );
   } catch {
     /* ignore */
   }
-  net.send({ t: 'create', duration, mode, pack, custom });
+  net.send({ t: 'create', duration, mode, pack, custom, mods });
 });
 
 // ------------------------------------------------------------------ room actions
@@ -915,7 +967,7 @@ $('repoLink').href = REPO_URL;
 {
   const prefs = loadPrefs();
   if (typeof prefs.custom === 'string') $('customInput').value = prefs.custom;
-  buildPackChips(prefs.pack);
+  buildPackChips(prefs.pack, Array.isArray(prefs.mods) ? prefs.mods : undefined);
 }
 applyAll();
 renderLangButton();
