@@ -72,11 +72,24 @@ export function createServer(hubOptions) {
         return;
       }
       const ext = path.extname(file).toLowerCase();
+      // Code is revalidated on every load so a deploy never mixes old pages with a new server;
+      // unchanged files answer 304 and cost almost nothing.
+      const code = ext === '.html' || ext === '.js' || ext === '.css';
+      const lastModified = new Date(Math.floor(st.mtimeMs / 1000) * 1000).toUTCString();
+      const headers = {
+        'Cache-Control': code ? 'no-cache' : 'public, max-age=86400',
+        'Last-Modified': lastModified,
+        ...SECURITY_HEADERS,
+      };
+      const since = Date.parse(req.headers['if-modified-since'] || '');
+      if (since && since >= Date.parse(lastModified)) {
+        res.writeHead(304, headers).end();
+        return;
+      }
       res.writeHead(200, {
         'Content-Type': MIME[ext] || 'application/octet-stream',
         'Content-Length': st.size,
-        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
-        ...SECURITY_HEADERS,
+        ...headers,
       });
       if (req.method === 'HEAD') return res.end();
       fs.createReadStream(file).pipe(res);

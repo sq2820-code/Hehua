@@ -265,6 +265,9 @@ test('serves the app, invite links and blocks path traversal', async () => {
   assert.equal(js.status, 200);
   const evil = await fetch(base + '/..%2fserver%2frooms.js');
   assert.ok([403, 404].includes(evil.status));
+  assert.equal(js.headers.get('cache-control'), 'no-cache');
+  const again = await fetch(base + '/js/config.js', { headers: { 'If-Modified-Since': js.headers.get('last-modified') } });
+  assert.equal(again.status, 304);
   const health = await (await fetch(base + '/healthz')).json();
   assert.equal(health.ok, true);
 });
