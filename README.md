@@ -1,0 +1,189 @@
+# 合画 Hehua
+
+**你画一半，我画一半。** 一个双人实时画画小游戏：和好友各画一张图的一半，互相看不见，时间一到合成一张，看看拼出来的是什么。
+
+创建房间会得到一个 6 位验证码和邀请链接，好友输入验证码（或点开链接）就能配对，不用注册、不用登录。
+
+<p align="center">
+  <img src="docs/screenshots/waiting.png" width="250" alt="等待好友加入：6 位验证码">
+  <img src="docs/screenshots/drawing.png" width="250" alt="盲画中：只能看到自己那半边">
+  <img src="docs/screenshots/reveal.png" width="250" alt="揭晓：两半合成一张">
+</p>
+
+> 玩法灵感来自 [halfandhalf.art](https://halfandhalf.art)。本项目是独立实现，代码和设计均为原创，与原站无关联。
+
+[English](#english) · [快速开始](#快速开始) · [部署](#部署) · [工作原理](#工作原理)
+
+## 功能
+
+- **验证码配对**：创建房间得到 6 位数字验证码，好友输入即可加入；也可以一键分享邀请链接 `/join/123456`
+- **两种玩法**：
+  - 盲画：看不到对方那半边，只能看到“好友正在画”的提示，时间到一起揭晓
+  - 同画：实时看到对方的每一笔
+- **每局 25 / 45 / 60 秒**，两人都点“画好了”会提前揭晓
+- **画画工具**：10 种颜色、3 种粗细、画笔、填充、橡皮、撤销、清空（桌面端支持快捷键：`B` 画笔、`F` 填充、`E` 橡皮、`1-3` 粗细、`Ctrl/⌘+Z` 撤销）
+- **揭晓之后**：发表情、保存图片（带题目的 PNG）、系统分享、再来一局（双方交换左右）
+- **断线重连**：手机切出去发微信再回来，会自动回到原来的房间和进度
+- **120 个中英双语题目**，界面中英文切换
+- **微信内置浏览器适配**：无法直接下载时，弹出图片供长按保存
+- **零依赖**：服务端只用 Node.js 内置模块（自带一个精简的 WebSocket 实现），前端是原生 JS，不依赖任何外部 CDN，国内服务器部署也能正常加载
+- **基础防护**：验证码错误次数限制（防爆破）、每连接消息限流、每局笔画数上限、严格的 CSP
+
+## 快速开始
+
+需要 Node.js 22 或更高版本。
+
+```bash
+git clone https://github.com/sq2820-code/Hehua.git
+cd Hehua
+npm start
+```
+
+打开 <http://localhost:3000>。想自己和自己玩：开两个浏览器窗口（或一个普通窗口一个无痕窗口），一个创建房间，另一个输入验证码。
+
+同一局域网内的手机也可以访问 `http://<电脑的局域网 IP>:3000` 来测试。
+
+## 部署
+
+服务需要支持 **WebSocket 的长连接**，所以 Vercel / Netlify 这类纯静态或无服务器平台不适用。下面任意一种都可以：
+
+### Docker
+
+```bash
+docker build -t hehua .
+docker run -d -p 3000:3000 --name hehua hehua
+```
+
+### Render（有免费套餐）
+
+仓库里带了 `render.yaml`。在 Render 控制台选 **New → Blueprint**，连接你的仓库即可。免费实例闲置 15 分钟后会休眠，第一次打开需要等几十秒。
+
+Railway、Fly.io、Zeabur 等平台同理：启动命令 `node server/index.js`，监听平台提供的 `PORT` 环境变量。
+
+### 自己的服务器 + nginx
+
+```bash
+PORT=3000 TRUST_PROXY=1 node server/index.js   # 建议用 pm2 或 systemd 守护
+```
+
+```nginx
+server {
+    server_name draw.example.com;
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 120s;
+    }
+}
+```
+
+建议开启 HTTPS：系统分享、剪贴板等浏览器功能只在 HTTPS 下可用。在中国大陆使用域名部署需要先完成 ICP 备案。
+
+### 环境变量
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PORT` | `3000` | 监听端口 |
+| `HOST` | `0.0.0.0` | 监听地址 |
+| `TRUST_PROXY` | 未设置 | 在反向代理后面运行时设为 `1`，限流会按 `X-Forwarded-For` 里的真实 IP 计算 |
+
+更多限制参数（房间数上限、限流阈值等）在 `server/rooms.js` 的 `DEFAULTS` 里。
+
+## 工作原理
+
+```
+浏览器 A ──┐                       ┌── 浏览器 B
+           │  WebSocket /ws (JSON) │
+           └──── Node.js 服务端 ────┘
+                 房间、计时、笔画都在内存里
+```
+
+- 每个人的半边画布固定为 600×1200 的内部分辨率，所有操作（笔画、填充、撤销、清空）都记录成“操作列表”。揭晓时服务端把两边的操作列表发给双方，各自在本地重放，所以两个屏幕上的成品完全一致。
+- 盲画模式下，服务端**不会**把对方的笔画发给你，只会每 0.4 秒发一个“对方在画”的信号；同画模式下会实时转发。
+- 计时由服务端负责，客户端只显示倒计时。时间到或双方都点了“画好了”，服务端广播揭晓。
+- 加入或创建房间后，服务端会给每个玩家一个随机 token，存在浏览器的 `sessionStorage` 里。断线后用验证码 + token 恢复座位。离线超过 60 秒的玩家可以被新加入的人顶替，超过 10 分钟会被移出房间。
+
+### 消息协议
+
+客户端 → 服务端：
+
+| `t` | 字段 | 说明 |
+| --- | --- | --- |
+| `create` | `duration`, `mode` | 创建房间（`25/45/60`，`blind/live`） |
+| `join` | `code` | 用验证码加入 |
+| `resume` | `code`, `token` | 断线后恢复 |
+| `op` | `op` | 一个绘画操作：`s` 开始笔画、`m` 追加点、`f` 填充、`u` 撤销、`x` 清空 |
+| `done` | | 画好了 |
+| `react` | `e` | 发表情 |
+| `rematch` | | 再来一局 |
+| `leave` | | 离开房间 |
+
+服务端 → 客户端：`sync`（完整状态快照）、`op`（同画模式下对方的操作）、`pa`（对方在画）、`pdone`、`peer`（对方在线状态）、`react`、`prematch`、`error`。
+
+## 项目结构
+
+```
+server/
+  index.js      HTTP 静态文件服务 + WebSocket 升级
+  ws.js         精简的 WebSocket 服务端实现（RFC 6455）
+  rooms.js      房间、配对、回合、重连、限流
+public/
+  index.html    页面
+  css/style.css
+  js/app.js     界面状态、绘画输入、分享与保存
+  js/canvas.js  绘画引擎（笔画、填充、合成图片）
+  js/net.js     自动重连的 WebSocket 客户端
+  js/i18n.js    中英文文案
+  js/prompts.js 题库（前后端共用）
+  js/config.js  前后端共用的常量
+test/           协议测试（node --test）
+```
+
+## 开发与测试
+
+```bash
+npm run dev    # 修改服务端代码后自动重启
+npm test       # 跑协议测试：配对、盲画、同画、揭晓、再来一局、断线重连、防越权路径等
+```
+
+## 参与贡献
+
+欢迎提 Issue 和 PR。最简单的贡献方式是往 `public/js/prompts.js` 里加题目：每行一个 `['中文', 'English']`，题目越简单具体越好玩。
+
+一些可以做的方向：随机匹配陌生人、二维码邀请、更多语言、观战、房间内的历史画廊、多实例部署（把房间状态放进 Redis）。
+
+## 许可
+
+[MIT](LICENSE)
+
+---
+
+## English
+
+**Hehua (合画) — you draw half, I draw half.** A two-player real-time drawing game. Each friend draws one half of a card without seeing the other; when the timer ends, the halves are joined into one picture.
+
+Create a room to get a 6-digit code and an invite link. Your friend enters the code (or opens the link) and the round starts. No sign-up.
+
+- **Pair by code** or share `/join/123456`
+- **Blind mode** (hidden until the reveal) or **live mode** (see every stroke as it happens)
+- 25 / 45 / 60-second rounds; the reveal comes early if both press Done
+- Brush, fill, eraser, undo, clear, 10 colours, 3 sizes; keyboard shortcuts on desktop
+- Emoji reactions, save or share the finished card as a PNG, rematch with sides swapped
+- Reconnects automatically when a phone suspends the tab (e.g. while sharing the invite)
+- 120 bilingual prompts; Chinese and English UI
+- **Zero dependencies**: Node.js built-ins only (includes a small RFC 6455 WebSocket server); vanilla JS front end with no external CDNs
+
+```bash
+git clone https://github.com/sq2820-code/Hehua.git
+cd Hehua
+npm start          # http://localhost:3000 — needs Node 22+
+npm test
+```
+
+Deploy anywhere that supports long-lived WebSocket connections: Docker (`docker build -t hehua . && docker run -p 3000:3000 hehua`), Render (Blueprint from `render.yaml`), Railway, Fly.io, or your own server behind nginx (see the config above). Set `TRUST_PROXY=1` behind a reverse proxy. Rooms live in memory, so run a single instance.
+
+Inspired by [halfandhalf.art](https://halfandhalf.art); this is an independent implementation with original code and design, not affiliated with it. Licensed under [MIT](LICENSE).

@@ -1,0 +1,24 @@
+{
+  "name": "hehua",
+  "version": "1.0.0",
+  "description": "合画 Hehua — a two-player real-time drawing game. Each friend draws one half; pair up with a 6-digit code.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "drawing",
+    "multiplayer",
+    "websocket",
+    "game",
+    "canvas",
+    "realtime"
+  ],
+  "license": "MIT"
+}
