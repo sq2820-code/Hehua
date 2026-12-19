@@ -107,7 +107,7 @@ test('character pack: modifier + character, only from the ticked word types', as
   const { promptText } = await import('../public/js/prompts.js');
   assert.match(promptText(sa.round.prompt, 'zh'), /的/);
   assert.ok(promptText({ m: 'verb', mi: 0, n: 'chuhan', ni: 0 }, 'zh') === '喷火的刘邦');
-  assert.ok(promptText({ m: 'state', mi: 0, n: 'pokemon', ni: 0 }, 'zh') === '画家皮卡丘');
+  assert.ok(promptText({ m: 'state', mi: 0, n: 'pokemon', ni: 24 }, 'zh') === '画家皮卡丘');
   a.close();
   b.close();
 });
