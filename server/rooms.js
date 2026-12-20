@@ -1,7 +1,7 @@
 // Room, pairing and round logic. One Hub per server process; all state is in memory.
 
 import crypto from 'node:crypto';
-import { PACKS, PACK_IDS, MODIFIERS, MOD_IDS, NOUN_PACKS, NOUN_IDS } from '../public/js/prompts.js';
+import { PACKS, MIX_PACKS, PACK_IDS, MODIFIERS, MOD_IDS, NOUN_PACKS, NOUN_IDS } from '../public/js/prompts.js';
 import {
   CODE_LENGTH, HALF_W, HALF_H, DURATIONS, MODES, COUNTDOWN_MS, REACTIONS,
 } from '../public/js/config.js';
@@ -291,7 +291,7 @@ export class Hub {
       return { t: room.queue.pop() };
     }
     if (room.opts.mods) return this.pickCombo(room);
-    const packs = room.opts.pack === 'mix' ? PACKS : PACKS.filter((p) => p.id === room.opts.pack);
+    const packs = room.opts.pack === 'mix' ? MIX_PACKS : PACKS.filter((p) => p.id === room.opts.pack);
     const pool = packs.reduce((n, p) => n + p.prompts.length, 0);
     let pick;
     for (let tries = 0; tries < 30; tries++) {

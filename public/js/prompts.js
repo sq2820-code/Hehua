@@ -4,8 +4,9 @@
 // Modifier + character combinations (喷火的刘邦) live in combos.js.
 
 import { MODIFIERS, NOUN_PACKS, MOD_IDS, NOUN_IDS } from './combos.js';
+import { PRACTICE_PACKS } from './practice.js';
 
-export const PACKS = [
+const THEME_PACKS = [
   {
     id: 'animals',
     zh: '萌宠动物',
@@ -364,6 +365,9 @@ export const PACKS = [
   },
 ];
 
+// "Mix of all" draws from the playful theme packs; practice packs are picked on their own.
+export const MIX_PACKS = THEME_PACKS;
+export const PACKS = [...THEME_PACKS, ...PRACTICE_PACKS.map((p) => ({ ...p, group: 'practice' }))];
 export const PACK_IDS = PACKS.map((p) => p.id);
 
 export { MODIFIERS, NOUN_PACKS, MOD_IDS, NOUN_IDS };

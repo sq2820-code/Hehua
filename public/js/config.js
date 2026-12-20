@@ -7,7 +7,7 @@ export const CODE_LENGTH = 6;
 export const HALF_W = 600;
 export const HALF_H = 1200;
 
-export const DURATIONS = [25, 45, 60]; // seconds per round
+export const DURATIONS = [25, 45, 60, 90, 120]; // seconds per round; longer ones suit practice packs
 export const MODES = ['blind', 'live']; // blind: can't see partner; live: see partner in real time
 export const COUNTDOWN_MS = 3000;
 

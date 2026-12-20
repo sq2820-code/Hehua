@@ -4,6 +4,10 @@
 
 创建房间会得到一个 6 位验证码和邀请链接，好友输入验证码（或点开链接）就能配对，不用注册、不用登录。
 
+**在线试玩：<https://hehua.onrender.com>**
+
+> 网站部署在 Render 免费实例上，一段时间没人访问会休眠，第一次打开可能要等 30–60 秒，之后就正常了。
+
 <p align="center">
   <img src="docs/screenshots/waiting.png" width="250" alt="等待好友加入：6 位验证码">
   <img src="docs/screenshots/drawing.png" width="250" alt="盲画中：只能看到自己那半边">
@@ -20,12 +24,13 @@
 - **两种玩法**：
   - 盲画：看不到对方那半边，只能看到“好友正在画”的提示，时间到一起揭晓
   - 同画：实时看到对方的每一笔
-- **每局 25 / 45 / 60 秒**，两人都点“画好了”会提前揭晓
+- **每局 25 / 45 / 60 / 90 / 120 秒**，两人都点“画好了”会提前揭晓
 - **画画工具**：10 种颜色、3 种粗细、画笔、填充、橡皮、撤销、清空（桌面端支持快捷键：`B` 画笔、`F` 填充、`E` 橡皮、`1-3` 粗细、`Ctrl/⌘+Z` 撤销）
 - **揭晓之后**：发表情、保存图片（带题目的 PNG）、系统分享、再来一局（双方交换左右）
 - **断线重连**：手机切出去发微信再回来，会自动回到原来的房间和进度
 - **6 个主题包，共 314 个中英双语题目**：萌宠动物、美食、日常生活、脑洞大开、打工人、节日，也可以选“全部混合”
 - **组合题目**：修饰词分成形容词、状词（身份与状态）、动词三个包，再配上一个角色包随机拼成题目，比如“喷火的刘邦”“画家皮卡丘”。目前有“宝可梦”（全部 1028 只）和“楚汉人物”两个角色包，建房时可以勾选用哪几类修饰词
+- **练习素材**：给小画家练习用的三个包：生物（鸟类、鱼类、昆虫、哺乳动物、爬行和两栖、海洋生物、恐龙等 155 种）、人体姿势（54 个）、场景（51 个）。配合同画模式和较长的时长，两个人可以一起画同一个对象
 - **自己出题**：房主建房时每行写一个题目，每局随机抽一个，好友在开局前看不到题目列表
 - 界面中英文切换
 - **微信内置浏览器适配**：无法直接下载时，弹出图片供长按保存
@@ -116,7 +121,7 @@ server {
 
 | `t` | 字段 | 说明 |
 | --- | --- | --- |
-| `create` | `duration`, `mode`, `pack`, `custom`, `mods` | 创建房间（`25/45/60`，`blind/live`，主题包或角色包 id / `mix` / `custom`；`custom` 为房主写的题目数组；`mods` 为角色包使用的修饰词类型 `adj/state/verb`） |
+| `create` | `duration`, `mode`, `pack`, `custom`, `mods` | 创建房间（`25/45/60/90/120`，`blind/live`，主题包或角色包 id / `mix` / `custom`；`custom` 为房主写的题目数组；`mods` 为角色包使用的修饰词类型 `adj/state/verb`） |
 | `join` | `code` | 用验证码加入 |
 | `resume` | `code`, `token` | 断线后恢复 |
 | `op` | `op` | 一个绘画操作：`s` 开始笔画、`m` 追加点、`f` 填充、`u` 撤销、`x` 清空 |
@@ -144,6 +149,7 @@ public/
   js/prompts.js 整句主题包（前后端共用）
   js/combos.js  修饰词包和角色包（组合题目）
   js/pokemon.js 全部宝可梦中英文名（由 scripts/update-pokemon.mjs 生成）
+  js/practice.js 练习素材包：生物、人体姿势、场景
   js/config.js  前后端共用的常量
 test/           协议测试（node --test）
 ```
@@ -179,14 +185,17 @@ npm test       # 跑协议测试：配对、盲画、同画、揭晓、再来一
 
 Create a room to get a 6-digit code and an invite link. Your friend enters the code (or opens the link) and the round starts. No sign-up.
 
+**Play online: <https://hehua.onrender.com>** (free hosting: the first visit after a quiet spell can take 30–60 seconds to wake the server)
+
 - **Pair by code** or share `/join/123456`
 - **Blind mode** (hidden until the reveal) or **live mode** (see every stroke as it happens)
-- 25 / 45 / 60-second rounds; the reveal comes early if both press Done
+- 25 / 45 / 60 / 90 / 120-second rounds; the reveal comes early if both press Done
 - Brush, fill, eraser, undo, clear, 10 colours, 3 sizes; keyboard shortcuts on desktop
 - Emoji reactions, save or share the finished card as a PNG, rematch with sides swapped
 - Reconnects automatically when a phone suspends the tab (e.g. while sharing the invite)
 - 6 theme packs with 314 bilingual prompts (animals, food, everyday life, wild ideas, office life, holidays), or a mix of all
 - Mix-and-match prompts: a random word (adjective, role/state or action) plus a character from a character pack, e.g. “Liu Bang breathing fire” or “Pikachu the painter”. Packs so far: Pokémon (all 1,028) and Chu–Han figures
+- Practice packs for young artists: creatures (155 birds, fish, insects, mammals, reptiles, sea life and dinosaurs), poses (54) and scenes (51)
 - Write your own prompts: the host enters one per line; the guest never sees the list ahead of time
 - Chinese and English UI
 - **Zero dependencies**: Node.js built-ins only (includes a small RFC 6455 WebSocket server); vanilla JS front end with no external CDNs

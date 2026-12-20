@@ -99,6 +99,9 @@
           <div class="chips" id="modChips"></div>
           <p class="combo-sample"><span id="comboSample"></span><button class="link-btn" id="comboReroll" type="button" data-i18n="reroll">换一个</button></p>
         </div>
+        <p class="chip-group" data-i18n="packGroupPractice">练习素材</p>
+        <div class="chips" id="practiceChips"></div>
+        <p class="field-hint practice-hint" data-i18n="practiceHint">给小画家练习用：生物、人体姿势、场景。建议选同画模式和 90 秒以上。</p>
         <div class="custom-box" id="customBox" hidden>
           <textarea id="customInput" rows="4" maxlength="2500" data-i18n-ph="customPlaceholder" data-i18n-aria="packCustom"></textarea>
           <p class="field-hint" data-i18n="customHint">每行一个，最多 50 个，每个不超过 40 字。好友在开局前看不到。</p>
@@ -106,11 +109,13 @@
       </fieldset>
 
       <fieldset class="seg">
-        <legend data-i18n="durationLabel">每局时长</legend>
+        <legend data-i18n="durationLabel">每局时长（秒）</legend>
         <div class="seg-row">
-          <label><input type="radio" name="duration" value="25" checked><span data-i18n="sec25">25 秒</span></label>
-          <label><input type="radio" name="duration" value="45"><span data-i18n="sec45">45 秒</span></label>
-          <label><input type="radio" name="duration" value="60"><span data-i18n="sec60">60 秒</span></label>
+          <label><input type="radio" name="duration" value="25" checked><span data-i18n="sec25">25</span></label>
+          <label><input type="radio" name="duration" value="45"><span data-i18n="sec45">45</span></label>
+          <label><input type="radio" name="duration" value="60"><span data-i18n="sec60">60</span></label>
+          <label><input type="radio" name="duration" value="90"><span data-i18n="sec90">90</span></label>
+          <label><input type="radio" name="duration" value="120"><span data-i18n="sec120">120</span></label>
         </div>
       </fieldset>
 

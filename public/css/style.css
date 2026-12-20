@@ -355,6 +355,8 @@ html[lang="en"] .hero h1 {
   display: grid;
   place-items: center;
   height: 44px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   border: 1.5px solid var(--ink);
   margin-left: -1.5px;
   background: var(--sheet);
@@ -448,6 +450,9 @@ html[lang="en"] .hero h1 {
 }
 .chip-group:first-of-type {
   margin-top: 0;
+}
+.practice-hint {
+  margin-top: 8px;
 }
 .mod-box {
   margin-top: 12px;

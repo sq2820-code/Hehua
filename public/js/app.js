@@ -3,7 +3,7 @@
 import { Net } from './net.js';
 import { Half, compose } from './canvas.js';
 import { t, lang, setLang, applyAll } from './i18n.js';
-import { PACKS, MODIFIERS, NOUN_PACKS, MOD_IDS, NOUN_IDS, promptText as textOf } from './prompts.js';
+import { PACKS, MIX_PACKS, MODIFIERS, NOUN_PACKS, MOD_IDS, NOUN_IDS, promptText as textOf } from './prompts.js';
 import { HALF_W, HALF_H, PALETTE, BRUSH_SIZES, ERASER, REACTIONS, CODE_LENGTH } from './config.js';
 
 // Change this after forking so the footer links to your repository.
@@ -763,7 +763,7 @@ function syncModeLabels() {
 }
 for (const input of $('createForm').querySelectorAll('.mode input')) {
   input.addEventListener('change', syncModeLabels);
-  input.addEventListener('focus', () => input.closest('.mode').classList.add('focus'));
+  input.addEventListener('focus', () => input.closest('.mode').classList.toggle('focus', input.matches(':focus-visible')));
   input.addEventListener('blur', () => input.closest('.mode').classList.remove('focus'));
 }
 syncModeLabels();
@@ -804,7 +804,7 @@ function buildPackChips(selected, mods) {
   const currentMods = mods || (form.querySelector('input[name="mods"]') ? selectedMods() : MOD_IDS);
   const whole = [
     { id: 'mix', label: t('packMix') },
-    ...PACKS.map((p) => ({ id: p.id, label: p[key] })),
+    ...MIX_PACKS.map((p) => ({ id: p.id, label: p[key] })),
   ];
   $('packChips').replaceChildren(
     ...whole.map((o) => makeChip(o, 'radio', 'pack', o.id === current)),
@@ -812,6 +812,11 @@ function buildPackChips(selected, mods) {
   );
   $('comboChips').replaceChildren(
     ...NOUN_PACKS.map((p) => makeChip({ id: p.id, label: p[key] }, 'radio', 'pack', p.id === current)),
+  );
+  $('practiceChips').replaceChildren(
+    ...PACKS.filter((p) => p.group === 'practice').map((p) =>
+      makeChip({ id: p.id, label: p[key] }, 'radio', 'pack', p.id === current),
+    ),
   );
   $('modChips').replaceChildren(
     ...MODIFIERS.map((m) => makeChip({ id: m.id, label: m[key] }, 'checkbox', 'mods', currentMods.includes(m.id))),

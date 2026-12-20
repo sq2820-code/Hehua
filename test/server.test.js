@@ -10,7 +10,7 @@ let hub;
 let url;
 
 before(async () => {
-  ({ server, hub } = createServer({ durations: [1, 25], countdownMs: 150, endGraceMs: 100, staleMs: 200 }));
+  ({ server, hub } = createServer({ durations: [1, 25, 120], countdownMs: 150, endGraceMs: 100, staleMs: 200 }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   url = `ws://127.0.0.1:${server.address().port}/ws`;
 });
@@ -143,6 +143,16 @@ test('custom pack with no usable prompts falls back to the mix', async () => {
   const m = await a.next('sync');
   assert.equal(m.opts.pack, 'mix');
   a.close();
+});
+
+test('practice pack with a 120-second round; the mix never uses practice packs', async () => {
+  const { a, b, sa } = await pair({ duration: 120, mode: 'live', pack: 'poses' });
+  assert.equal(sa.opts.duration, 120);
+  assert.equal(sa.round.prompt.p, 'poses');
+  a.close();
+  b.close();
+  const { MIX_PACKS } = await import('../public/js/prompts.js');
+  assert.ok(!MIX_PACKS.some((p) => ['creatures', 'poses', 'scenes'].includes(p.id)));
 });
 
 test('wrong code is rejected', async () => {
